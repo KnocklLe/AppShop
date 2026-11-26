@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Photo temporaire prise par l'appareil photo système (supprimée après traitement). -->
+    <cache-path name="camera" path="camera/" />
+    <!-- Partage d'une photo de ticket choisie explicitement par l'utilisateur. -->
+    <cache-path name="shared" path="shared/" />
+</paths>

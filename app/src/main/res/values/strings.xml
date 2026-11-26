@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mon Budget Courses</string>
+    <string name="channel_budget">Alertes budget</string>
+    <string name="channel_budget_desc">Prévient lorsque 80 % du budget est utilisé ou dépassé.</string>
+    <string name="channel_reminders">Rappels</string>
+    <string name="channel_reminders_desc">Rappel pour préparer une liste de courses.</string>
+    <string name="channel_summaries">Bilans</string>
+    <string name="channel_summaries_desc">Bilans hebdomadaires et mensuels des dépenses.</string>
+</resources>
