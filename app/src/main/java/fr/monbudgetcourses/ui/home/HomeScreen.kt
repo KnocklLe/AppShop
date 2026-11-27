@@ -30,6 +30,10 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloat
+import kotlinx.coroutines.launch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -76,6 +80,7 @@ import fr.monbudgetcourses.ui.theme.LocalStatusColors
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
+    onOpenSync: () -> Unit,
     onOpenList: (Long) -> Unit,
     onOpenExpense: (Long) -> Unit,
     onOpenHistory: () -> Unit,
@@ -100,6 +105,7 @@ fun HomeScreen(
                     Text(s.greeting, style = MaterialTheme.typography.headlineSmall)
                     Text(s.monthLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                SyncButton(onNotConfigured = onOpenSync)
                 IconButton(onClick = onOpenAssistant) { Icon(Icons.Rounded.Lightbulb, contentDescription = "Assistant d'économies") }
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, contentDescription = "Paramètres") }
             }
@@ -317,4 +323,27 @@ fun BudgetInputDialog(title: String, initial: Long?, onDismiss: () -> Unit, onCo
             }
         },
     )
+}
+
+/** Bouton « Synchroniser » : lance la synchronisation, ou ouvre sa configuration si besoin. */
+@Composable
+private fun SyncButton(onNotConfigured: () -> Unit) {
+    val c = fr.monbudgetcourses.ui.LocalAppContainer.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val status by c.sync.status.collectAsStateWithLifecycle()
+    val running = status == fr.monbudgetcourses.sync.SyncStatus.Running
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "sync")
+    val angle by transition.animateFloat(
+        initialValue = 0f, targetValue = -360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "angle",
+    )
+    IconButton(onClick = {
+        if (!running) scope.launch { if (c.sync.isConfigured()) c.sync.syncNow() else onNotConfigured() }
+    }) {
+        Icon(
+            Icons.Rounded.Sync, contentDescription = "Synchroniser",
+            modifier = if (running) Modifier.graphicsLayer { rotationZ = angle } else Modifier,
+        )
+    }
 }

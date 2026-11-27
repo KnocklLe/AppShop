@@ -8,11 +8,15 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import kotlinx.serialization.Serializable
+import java.util.UUID
+
+/** Identifiant global d'un enregistrement, identique sur tous les appareils synchronisés. */
+fun newUid(): String = UUID.randomUUID().toString().replace("-", "")
 
 /** Origine d'une dépense. Toutes alimentent le même système comptable (table expenses). */
 enum class ExpenseSource { QUICK, LIST, RECEIPT }
 
-@Entity(tableName = "categories", indices = [Index(value = ["key"], unique = true)])
+@Entity(tableName = "categories", indices = [Index(value = ["key"], unique = true), Index(value = ["uid"], unique = true)])
 @Serializable
 data class CategoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -23,9 +27,12 @@ data class CategoryEntity(
     val colorArgb: Long,
     val position: Int,
     val monthlyBudgetCents: Long? = null,
+    /** Catégories par défaut : "cat-<clé>" (identique sur tous les appareils). */
+    @ColumnInfo(defaultValue = "") val uid: String = key?.let { "cat-$it" } ?: newUid(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 )
 
-@Entity(tableName = "shopping_lists")
+@Entity(tableName = "shopping_lists", indices = [Index(value = ["uid"], unique = true)])
 @Serializable
 data class ShoppingListEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -35,6 +42,7 @@ data class ShoppingListEntity(
     val updatedAt: Long,
     /** Date de fin des courses (dépense créée). */
     val completedAt: Long? = null,
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
 )
 
 @Entity(
@@ -65,7 +73,7 @@ data class ListItemEntity(
         ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.SET_NULL),
         ForeignKey(entity = ShoppingListEntity::class, parentColumns = ["id"], childColumns = ["listId"], onDelete = ForeignKey.SET_NULL),
     ],
-    indices = [Index("dateMillis"), Index("categoryId"), Index(value = ["listId"], unique = true)],
+    indices = [Index("dateMillis"), Index("categoryId"), Index(value = ["listId"], unique = true), Index(value = ["uid"], unique = true)],
 )
 @Serializable
 data class ExpenseEntity(
@@ -83,6 +91,7 @@ data class ExpenseEntity(
     val discountCents: Long = 0,
     val createdAt: Long,
     val updatedAt: Long,
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
 )
 
 @Entity(
@@ -132,7 +141,7 @@ data class ReceiptEntity(
     val createdAt: Long,
 )
 
-@Entity(tableName = "products", indices = [Index(value = ["key"], unique = true)])
+@Entity(tableName = "products", indices = [Index(value = ["key"], unique = true), Index(value = ["uid"], unique = true)])
 @Serializable
 data class ProductEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -145,6 +154,18 @@ data class ProductEntity(
     val isFavorite: Boolean = false,
     val usageCount: Int = 0,
     val lastUsedAt: Long = 0,
+    /** "prod-<clé>" : un même produit a le même identifiant sur tous les appareils. */
+    @ColumnInfo(defaultValue = "") val uid: String = "prod-$key",
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
+)
+
+/** Trace d'une suppression, pour la propager aux autres appareils lors de la synchronisation. */
+@Entity(tableName = "tombstones")
+@Serializable
+data class TombstoneEntity(
+    @PrimaryKey val uid: String,
+    val kind: String,
+    val deletedAt: Long,
 )
 
 data class ExpenseWithItems(

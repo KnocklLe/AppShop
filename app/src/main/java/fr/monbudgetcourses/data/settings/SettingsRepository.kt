@@ -2,6 +2,7 @@ package fr.monbudgetcourses.data.settings
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -15,6 +16,18 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+data class SyncSettings(
+    val repository: String,
+    val branch: String,
+    val folder: String,
+    val encryptedToken: String?,
+    val lastSyncAt: Long?,
+    val lastMessage: String?,
+    val lastOk: Boolean,
+) {
+    val isConfigured: Boolean get() = repository.isNotBlank() && encryptedToken != null
+}
 
 @Serializable
 data class AppSettings(
@@ -49,6 +62,15 @@ class SettingsRepository(private val context: Context) {
         val nWeekly = booleanPreferencesKey("notify_weekly")
         val nMonthly = booleanPreferencesKey("notify_monthly")
         val onboarding = booleanPreferencesKey("onboarding_done")
+        val budgetsUpdated = longPreferencesKey("budgets_updated_at")
+        val syncRepo = stringPreferencesKey("sync_repo")
+        val syncBranch = stringPreferencesKey("sync_branch")
+        val syncFolder = stringPreferencesKey("sync_folder")
+        val syncToken = stringPreferencesKey("sync_token_encrypted")
+        val syncLastAt = longPreferencesKey("sync_last_at")
+        val syncLastMessage = stringPreferencesKey("sync_last_message")
+        val syncLastOk = booleanPreferencesKey("sync_last_ok")
+        val syncKeys get() = listOf(syncRepo, syncBranch, syncFolder, syncToken, syncLastAt, syncLastMessage, syncLastOk)
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -70,8 +92,49 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun current(): AppSettings = settings.first()
 
-    suspend fun setMonthlyBudget(cents: Long?) = context.dataStore.edit { if (cents == null || cents <= 0) it.remove(K.monthly) else it[K.monthly] = cents }
-    suspend fun setWeeklyBudget(cents: Long?) = context.dataStore.edit { if (cents == null || cents <= 0) it.remove(K.weekly) else it[K.weekly] = cents }
+    suspend fun setMonthlyBudget(cents: Long?) = context.dataStore.edit {
+        if (cents == null || cents <= 0) it.remove(K.monthly) else it[K.monthly] = cents
+        it[K.budgetsUpdated] = System.currentTimeMillis()
+    }
+    suspend fun setWeeklyBudget(cents: Long?) = context.dataStore.edit {
+        if (cents == null || cents <= 0) it.remove(K.weekly) else it[K.weekly] = cents
+        it[K.budgetsUpdated] = System.currentTimeMillis()
+    }
+
+    // ----- Budgets synchronisés entre appareils
+    suspend fun syncBudgets(): fr.monbudgetcourses.sync.SyncBudgets = context.dataStore.data.first().let {
+        fr.monbudgetcourses.sync.SyncBudgets(it[K.monthly], it[K.weekly], it[K.budgetsUpdated] ?: 0)
+    }
+    suspend fun applySyncBudgets(b: fr.monbudgetcourses.sync.SyncBudgets) = context.dataStore.edit {
+        if (b.monthlyCents == null) it.remove(K.monthly) else it[K.monthly] = b.monthlyCents
+        if (b.weeklyCents == null) it.remove(K.weekly) else it[K.weekly] = b.weeklyCents
+        it[K.budgetsUpdated] = b.updatedAt
+    }
+
+    // ----- Configuration de la synchronisation GitHub
+    val syncSettings: Flow<SyncSettings> = context.dataStore.data.map { p ->
+        SyncSettings(
+            repository = p[K.syncRepo].orEmpty(),
+            branch = p[K.syncBranch].orEmpty(),
+            folder = p[K.syncFolder] ?: "mon-budget-courses",
+            encryptedToken = p[K.syncToken],
+            lastSyncAt = p[K.syncLastAt],
+            lastMessage = p[K.syncLastMessage],
+            lastOk = p[K.syncLastOk] ?: true,
+        )
+    }
+    suspend fun saveSyncConfig(repository: String, branch: String, folder: String, encryptedToken: String?) = context.dataStore.edit {
+        it[K.syncRepo] = repository.trim()
+        it[K.syncBranch] = branch.trim()
+        it[K.syncFolder] = folder.trim().trim('/').ifEmpty { "mon-budget-courses" }
+        if (encryptedToken != null) it[K.syncToken] = encryptedToken
+    }
+    suspend fun clearSyncToken() = context.dataStore.edit { it.remove(K.syncToken) }
+    suspend fun setSyncResult(ok: Boolean, message: String) = context.dataStore.edit {
+        it[K.syncLastOk] = ok
+        it[K.syncLastMessage] = message
+        if (ok) it[K.syncLastAt] = System.currentTimeMillis()
+    }
     suspend fun setTheme(mode: ThemeMode) = context.dataStore.edit { it[K.theme] = mode.name }
     suspend fun setNotifyBudget80(v: Boolean) = context.dataStore.edit { it[K.n80] = v }
     suspend fun setNotifyBudgetExceeded(v: Boolean) = context.dataStore.edit { it[K.n100] = v }
@@ -85,7 +148,9 @@ class SettingsRepository(private val context: Context) {
 
     /** Restaure l'ensemble des réglages (sauvegarde). */
     suspend fun restore(s: AppSettings) = context.dataStore.edit { p ->
+        val keep = K.syncKeys.mapNotNull { k -> p[k]?.let { v -> k to v } }
         p.clear()
+        keep.forEach { (k, v) -> restoreKey(p, k, v) }
         s.monthlyBudgetCents?.let { p[K.monthly] = it }
         s.weeklyBudgetCents?.let { p[K.weekly] = it }
         p[K.theme] = s.themeMode.name
@@ -102,6 +167,11 @@ class SettingsRepository(private val context: Context) {
 
     /** Efface tout sauf l'indicateur de première ouverture. */
     suspend fun reset() = context.dataStore.edit { p -> p.clear(); p[K.onboarding] = true }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun restoreKey(p: MutablePreferences, k: Preferences.Key<*>, v: Any) {
+        p[k as Preferences.Key<Any>] = v
+    }
 
     // ----- Marqueurs internes pour n'envoyer chaque notification qu'une seule fois par période.
     suspend fun getMarker(name: String): String? = context.dataStore.data.first()[stringPreferencesKey("marker_$name")]

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Euro
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -60,6 +61,7 @@ fun SettingsScreen(
     onOpenCategories: () -> Unit,
     onOpenData: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenSync: () -> Unit,
 ) {
     val c = LocalAppContainer.current
     val messenger = LocalMessenger.current
@@ -101,6 +103,7 @@ fun SettingsScreen(
             item { GroupTitle("Application") }
             item {
                 AppCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                    SettingRow(Icons.Rounded.Sync, "Synchronisation", "Entre tes appareils, via un dépôt GitHub privé", onOpenSync)
                     SettingRow(Icons.Rounded.Notifications, "Notifications", "Alertes budget, rappels, bilans", onOpenNotifications)
                     SettingRow(Icons.Rounded.Category, "Catégories", "Ajouter, renommer, réorganiser", onOpenCategories)
                     SettingRow(Icons.Rounded.Backup, "Export et sauvegardes", "CSV, PDF, tickets, sauvegarde / restauration", onOpenData)

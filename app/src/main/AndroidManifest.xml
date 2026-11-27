@@ -6,14 +6,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!--
-      Confidentialité : l'application fonctionne entièrement hors connexion.
-      L'OCR (ML Kit "bundled") s'exécute sur l'appareil ; aucun accès réseau n'est nécessaire.
-      On retire explicitement INTERNET si une bibliothèque tente de l'ajouter.
-      Aucune permission caméra ou stockage n'est requise : la prise de vue passe par
-      le scanner de documents système / l'appareil photo système, et la galerie par le
-      sélecteur de photos Android.
+      Confidentialité : l'application fonctionne hors connexion. L'OCR (ML Kit "bundled") s'exécute
+      sur l'appareil. Internet sert uniquement à la synchronisation GitHub, lancée par l'utilisateur
+      après l'avoir configurée. ACCESS_NETWORK_STATE reste retirée : les statistiques d'usage que
+      ML Kit tenterait d'envoyer ne peuvent pas être planifiées.
+      Aucune permission caméra ou stockage n'est requise : la prise de vue passe par le scanner de
+      documents système / l'appareil photo système, et la galerie par le sélecteur de photos Android.
     -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />

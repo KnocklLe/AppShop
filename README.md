@@ -5,7 +5,7 @@
 <h1 align="center">Mon Budget Courses</h1>
 
 <p align="center">
-  Préparer ses courses, scanner ses tickets de caisse et tenir son budget — en français, en euros, sans connexion.
+  Préparer ses courses, scanner ses tickets de caisse et tenir son budget — en français, en euros, hors connexion, synchronisable entre appareils.
 </p>
 
 <p align="center">
@@ -13,14 +13,14 @@
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white">
   <img alt="Hors ligne" src="https://img.shields.io/badge/100%25-hors%20ligne-166534">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-39%20r%C3%A9ussis-16A34A">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-59%20r%C3%A9ussis-16A34A">
 </p>
 
 ---
 
 Application Android native pensée pour une utilisation à une main sur un grand écran
-(optimisée pour le Xiaomi 17T Pro, 1280×2772). Toutes les données restent sur le téléphone :
-pas de compte, pas de publicité, pas d'accès Internet.
+(optimisée pour le Xiaomi 17T Pro, 1280×2772). Les données restent sur le téléphone : pas de compte,
+pas de publicité. Seule exception, facultative : la synchronisation entre tes appareils via ton propre dépôt GitHub privé.
 
 ## Aperçu
 
@@ -83,6 +83,12 @@ achat inhabituel, projection de fin de mois, budget par jour, comparaison de pri
 **Notifications** (toutes désactivables) — 80 % du budget, budget dépassé, rappel pour préparer une liste,
 bilan hebdomadaire, bilan mensuel.
 
+**Synchronisation entre appareils** — bouton « Synchroniser » sur l'accueil. Chaque appareil échange un
+fichier `sync.json` (et les photos des tickets) dans un **dépôt GitHub privé** : dépenses, articles, tickets,
+listes, produits habituels, catégories et budgets. Fusion enregistrement par enregistrement : la modification
+la plus récente l'emporte, les suppressions sont propagées, une écriture simultanée d'un autre appareil est
+détectée puis refusionnée. Jeton d'accès chiffré par l'Android Keystore ; les dépôts publics sont refusés.
+
 **Paramètres** — budgets, thème clair / sombre / système, catégories (ajout, renommage, couleurs,
 icônes, ordre), export CSV (dépenses ou articles, compatible Excel), rapport PDF, archive ZIP des tickets,
 sauvegarde et restauration complètes, suppression des données, page de confidentialité.
@@ -112,6 +118,17 @@ Créer un fichier `local.properties` à la racine contenant `sdk.dir=<chemin du 
 L'APK release est signé avec la clé de développement locale, suffisante pour une installation
 personnelle. Une publication sur le Play Store demanderait une clé de signature dédiée.
 
+## Synchronisation : mise en place
+
+1. Sur github.com, créer un dépôt **privé** (il peut rester vide), par exemple `mes-courses-sync`.
+2. *Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token* :
+   accès limité à ce seul dépôt, permission **Contents : Read and write**, date d'expiration au choix.
+3. Dans l'application : *Paramètres › Synchronisation*, saisir `proprietaire/depot` et le jeton, puis *Tester*.
+4. Faire de même sur chaque appareil, puis toucher **Synchroniser** (bouton ⟳ de l'accueil).
+
+Dans le dépôt, les données se trouvent dans `mon-budget-courses/sync.json` et les photos dans
+`mon-budget-courses/tickets/` (dossier modifiable).
+
 ## Architecture
 
 ```
@@ -126,6 +143,7 @@ app/src/main/java/fr/monbudgetcourses/
 ├── data/           Room (entités, DAO), dépôts, DataStore, sauvegarde et exports CSV/PDF/ZIP
 ├── ocr/            ML Kit Text Recognition, préparation des images (EXIF, recadrage, contraste, dHash)
 ├── notifications/  alertes de budget, WorkManager (rappels, bilans)
+├── sync/           format sync.json, fusion (SyncMerger), moteur, client API GitHub, jeton chiffré
 └── ui/             Compose Material 3 : thème, composants, graphiques Canvas, écrans, navigation typée
 ```
 
@@ -150,7 +168,8 @@ app/src/main/java/fr/monbudgetcourses/
 
 ## Confidentialité
 
-- Aucune permission Internet, caméra ou stockage ; seule la permission « notifications » est demandée.
+- Permissions : notifications, et Internet uniquement pour la synchronisation GitHub (rien n'est envoyé
+  tant qu'elle n'est pas configurée et lancée). Aucune permission caméra ou stockage.
 - La reconnaissance de texte s'exécute sur le téléphone ; les photos sont stockées dans l'espace privé de
   l'application, invisible depuis la galerie.
 - Les sauvegardes et exports ne sont créés qu'à la demande, à l'emplacement choisi (stockage,
@@ -158,13 +177,17 @@ app/src/main/java/fr/monbudgetcourses/
 
 ## Tests
 
-39 tests automatisés :
+59 tests automatisés :
 
 - **Calculs** : formats et saisies en euros, arrondis, seuils de budget, budget journalier, répartition par catégorie.
 - **Tickets** : formats Carrefour et Lidl, quantités et prix au kilo, remises, ticket partiellement illisible,
   texte OCR réel issu de ML Kit, total absent, espèces avec rendu, bon d'achat, date future rejetée,
   reconstitution des colonnes OCR, confiance faible.
 - **Doublons et assistant** : même ticket, même photo, achat déjà saisi, conseils et statistiques.
+- **Synchronisation** : fusion (plus récent, suppressions, égalité déterministe, une dépense par liste),
+  client GitHub contre un faux serveur reproduisant l'API (conflits de version, base64, photos, dépôt public refusé),
+  deux appareils simulés (envoi, réception, modification, suppression, conflit, écriture simultanée),
+  migration d'une base de la version 1.0.0.
 - **Base de données** (Robolectric) : achat rapide puis suppression, liste validée deux fois sans doublon,
   rattachement ticket / achat rapide, suppression de catégorie, sauvegarde puis restauration, export CSV.
 
@@ -177,6 +200,7 @@ en mode clair et sombre, hors connexion, en version de développement et en vers
   quelques corrections dans l'écran de vérification.
 - Le scanner de documents s'appuie sur les services Google Play, qui téléchargent leur module au premier
   usage (connexion nécessaire une seule fois). Sans eux, *Photo* + recadrage manuel fonctionnent hors ligne.
-- Pas de synchronisation cloud en temps réel : sauvegarde manuelle (vers Drive possible) et sauvegarde
-  automatique d'Android.
+- La synchronisation est manuelle (bouton) et nécessite un compte GitHub avec un dépôt privé et un jeton
+  d'accès. Si une même dépense est modifiée sur deux appareils avant synchronisation, seule la modification
+  la plus récente est gardée (pas de fusion champ par champ).
 - Les rappels et bilans peuvent arriver avec quelques minutes de décalage (planification économe en batterie).

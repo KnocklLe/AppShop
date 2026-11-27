@@ -152,7 +152,7 @@ fun DataBackupScreen(onBack: () -> Unit) {
             }
             item {
                 AppCard(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    InfoLine(Icons.Rounded.CloudUpload, "Synchronisation cloud (facultative)", "Lors de la sauvegarde, choisis Google Drive (ou un autre service installé) dans le sélecteur de fichiers pour conserver une copie en ligne. Rien n'est envoyé sans ton action.")
+                    InfoLine(Icons.Rounded.CloudUpload, "Copie en ligne (facultative)", "Lors de la sauvegarde, choisis Google Drive (ou un autre service installé) dans le sélecteur de fichiers. Pour partager tes données entre plusieurs appareils, utilise plutôt Paramètres › Synchronisation.")
                     Spacer(Modifier.height(12.dp))
                     InfoLine(Icons.Rounded.OfflinePin, "Sauvegarde automatique Android", "Si la sauvegarde Google est activée sur le téléphone, la base de données et les réglages (sans les photos) sont sauvegardés et chiffrés par Android.")
                     Spacer(Modifier.height(12.dp))
@@ -205,7 +205,8 @@ fun PrivacyScreen(onBack: () -> Unit) {
         ) {
             val sections = listOf(
                 "Tes données restent sur ton téléphone" to "Dépenses, listes, tickets et photos sont enregistrés uniquement dans le stockage privé de l'application, protégé par le chiffrement d'Android. Aucun compte n'est nécessaire.",
-                "Aucune connexion Internet" to "L'application ne demande pas l'accès à Internet : aucune donnée n'est envoyée à un serveur, aucune publicité, aucun traceur.",
+                "Internet uniquement pour la synchronisation" to "Sans synchronisation configurée, rien ne quitte le téléphone : aucune publicité, aucun traceur. Si tu actives la synchronisation, tes données sont envoyées uniquement à ton propre dépôt GitHub privé, quand tu touches « Synchroniser ».",
+                "Synchronisation GitHub" to "Le jeton d'accès est chiffré par le Keystore Android. L'application refuse les dépôts publics. Le fichier sync.json et les photos de tickets sont stockés dans le dossier choisi de ton dépôt ; tu peux les supprimer à tout moment sur github.com.",
                 "Reconnaissance des tickets sur l'appareil" to "La lecture des tickets (OCR) est réalisée localement par le moteur ML Kit intégré à l'application. Le scanner de documents est fourni par les services Google du téléphone et renvoie seulement l'image à l'application.",
                 "Photos des tickets" to "Les photos sont copiées dans un dossier privé de l'application, invisible depuis la galerie et les autres applications. Les supprimer d'une dépense efface aussi la photo.",
                 "Autorisations" to "Notifications : uniquement pour les alertes et rappels que tu actives. Aucune autorisation caméra ou stockage n'est demandée : l'appareil photo et la galerie passent par les outils sécurisés d'Android.",

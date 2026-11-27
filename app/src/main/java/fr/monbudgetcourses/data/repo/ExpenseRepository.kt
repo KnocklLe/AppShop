@@ -12,6 +12,7 @@ import fr.monbudgetcourses.data.db.ExpenseSource
 import fr.monbudgetcourses.data.db.ExpenseWithItems
 import fr.monbudgetcourses.data.db.ListItemEntity
 import fr.monbudgetcourses.data.db.ReceiptEntity
+import fr.monbudgetcourses.data.db.TombstoneEntity
 import fr.monbudgetcourses.domain.allocation.AllocItem
 import fr.monbudgetcourses.domain.allocation.CategoryAllocator
 import fr.monbudgetcourses.domain.analytics.ItemPoint
@@ -81,6 +82,7 @@ class ExpenseRepository(
         val existing = dao.getWithItems(id) ?: return
         db.withTransaction {
             dao.delete(id)
+            db.tombstoneDao().upsertAll(listOf(TombstoneEntity(existing.expense.uid, "expense", System.currentTimeMillis())))
             existing.expense.listId?.let { listId ->
                 listDao.getById(listId)?.let { listDao.update(it.copy(completedAt = null, updatedAt = System.currentTimeMillis())) }
             }

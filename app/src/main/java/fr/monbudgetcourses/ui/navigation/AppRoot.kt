@@ -77,6 +77,8 @@ import fr.monbudgetcourses.ui.settings.DataBackupScreen
 import fr.monbudgetcourses.ui.settings.NotificationsScreen
 import fr.monbudgetcourses.ui.settings.PrivacyScreen
 import fr.monbudgetcourses.ui.settings.SettingsScreen
+import fr.monbudgetcourses.ui.settings.SyncScreen
+import fr.monbudgetcourses.sync.SyncStatus
 import fr.monbudgetcourses.ui.stats.StatsScreen
 import fr.monbudgetcourses.ui.wallet.WalletScreen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,6 +137,19 @@ fun AppRoot(container: AppContainer, destination: MutableStateFlow<String?>) {
         if (dest != null) destination.value = null
     }
 
+    // Résultat de la synchronisation, quel que soit l'écran affiché.
+    val syncStatus by container.sync.status.collectAsState()
+    LaunchedEffect(syncStatus) {
+        when (val st = syncStatus) {
+            is SyncStatus.Done -> { messenger.show(st.message); container.sync.acknowledge() }
+            is SyncStatus.Failed -> {
+                messenger.show(st.message, "Réglages") { nav.navigate(Route.Sync) }
+                container.sync.acknowledge()
+            }
+            else -> Unit
+        }
+    }
+
     CompositionLocalProvider(LocalMessenger provides messenger, LocalAppActions provides actions) {
         Scaffold(
             contentWindowInsets = WindowInsets(0),
@@ -180,6 +195,7 @@ fun AppRoot(container: AppContainer, destination: MutableStateFlow<String?>) {
                 composable<Route.Home> {
                     HomeScreen(
                         onOpenSettings = { nav.navigate(Route.Settings) },
+                        onOpenSync = { nav.navigate(Route.Sync) },
                         onOpenList = { nav.navigate(Route.ListDetail(it)) },
                         onOpenExpense = { nav.navigate(Route.ExpenseDetail(it)) },
                         onOpenHistory = { nav.navigateTab(Route.History) },
@@ -239,12 +255,14 @@ fun AppRoot(container: AppContainer, destination: MutableStateFlow<String?>) {
                         onOpenCategories = { nav.navigate(Route.Categories) },
                         onOpenData = { nav.navigate(Route.DataBackup) },
                         onOpenPrivacy = { nav.navigate(Route.Privacy) },
+                        onOpenSync = { nav.navigate(Route.Sync) },
                     )
                 }
                 composable<Route.Categories> { CategoriesScreen(onBack = { nav.back() }) }
                 composable<Route.Notifications> { NotificationsScreen(onBack = { nav.back() }) }
                 composable<Route.DataBackup> { DataBackupScreen(onBack = { nav.back() }) }
                 composable<Route.Privacy> { PrivacyScreen(onBack = { nav.back() }) }
+                composable<Route.Sync> { SyncScreen(onBack = { nav.back() }) }
             }
         }
         if (quickAdd) QuickAddSheet(onDismiss = { quickAdd = false })

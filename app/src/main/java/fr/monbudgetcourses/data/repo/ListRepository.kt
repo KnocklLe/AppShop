@@ -7,6 +7,7 @@ import fr.monbudgetcourses.data.db.ExpenseEntity
 import fr.monbudgetcourses.data.db.ListItemEntity
 import fr.monbudgetcourses.data.db.ProductEntity
 import fr.monbudgetcourses.data.db.ShoppingListEntity
+import fr.monbudgetcourses.data.db.TombstoneEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -66,7 +67,11 @@ class ListRepository(
     }
 
     /** Supprime la liste et ses produits. La dépense éventuelle reste dans l'historique. */
-    suspend fun delete(id: Long) = dao.delete(id)
+    suspend fun delete(id: Long) {
+        val list = dao.getById(id) ?: return
+        dao.delete(id)
+        db.tombstoneDao().upsertAll(listOf(TombstoneEntity(list.uid, "list", System.currentTimeMillis())))
+    }
 
     /** Crée une nouvelle liste à partir d'une liste existante (produits décochés). */
     suspend fun duplicate(id: Long, newName: String): Long = db.withTransaction {
@@ -114,11 +119,18 @@ class ListRepository(
 
     suspend fun restoreItem(item: ListItemEntity) {
         dao.insertItem(item)
+        dao.touch(item.listId, System.currentTimeMillis())
     }
 
-    suspend fun setChecked(item: ListItemEntity, checked: Boolean) = dao.setChecked(item.id, checked)
+    suspend fun setChecked(item: ListItemEntity, checked: Boolean) {
+        dao.setChecked(item.id, checked)
+        dao.touch(item.listId, System.currentTimeMillis())
+    }
 
-    suspend fun uncheckAll(listId: Long) = dao.uncheckAll(listId)
+    suspend fun uncheckAll(listId: Long) {
+        dao.uncheckAll(listId)
+        dao.touch(listId, System.currentTimeMillis())
+    }
 
     /**
      * Fin des courses : enregistre la dépense correspondant aux produits achetés (cochés,

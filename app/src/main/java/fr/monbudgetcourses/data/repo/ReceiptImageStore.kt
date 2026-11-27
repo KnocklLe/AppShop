@@ -10,8 +10,12 @@ import java.util.UUID
  * Photos de tickets : stockées dans le répertoire privé de l'application (inaccessible aux
  * autres applications, exclu de la sauvegarde cloud automatique, chiffré par Android).
  */
-class ReceiptImageStore(context: Context) {
-    val dir: File = File(context.filesDir, "receipts").apply { mkdirs() }
+class ReceiptImageStore(val dir: File) {
+    constructor(context: Context) : this(File(context.filesDir, "receipts"))
+
+    init {
+        dir.mkdirs()
+    }
 
     fun file(name: String): File = File(dir, name)
 

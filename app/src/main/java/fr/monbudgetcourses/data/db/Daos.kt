@@ -35,8 +35,8 @@ interface CategoryDao {
     @Update suspend fun updateAll(categories: List<CategoryEntity>)
     @Delete suspend fun delete(category: CategoryEntity)
 
-    @Query("UPDATE categories SET monthlyBudgetCents = :budget WHERE id = :id")
-    suspend fun setBudget(id: Long, budget: Long?)
+    @Query("UPDATE categories SET monthlyBudgetCents = :budget, updatedAt = :now WHERE id = :id")
+    suspend fun setBudget(id: Long, budget: Long?, now: Long)
 }
 
 @Dao
@@ -101,6 +101,14 @@ interface ExpenseDao {
     fun observeRecentStores(limit: Int): Flow<List<StoreCount>>
 
     @Insert suspend fun insertItems(items: List<ExpenseItemEntity>)
+
+    @Query("SELECT * FROM expenses")
+    suspend fun getAllEntities(): List<ExpenseEntity>
+
+    @Insert suspend fun insertReceipt(receipt: ReceiptEntity): Long
+
+    @Query("DELETE FROM receipts WHERE expenseId = :expenseId")
+    suspend fun deleteReceipt(expenseId: Long)
 
     @Query("DELETE FROM expense_items WHERE expenseId = :expenseId")
     suspend fun deleteItems(expenseId: Long)
@@ -181,6 +189,9 @@ interface ShoppingListDao {
 
     @Query("UPDATE list_items SET checked = 0 WHERE listId = :listId")
     suspend fun uncheckAll(listId: Long)
+
+    @Query("DELETE FROM list_items WHERE listId = :listId")
+    suspend fun deleteItemsOfList(listId: Long)
 }
 
 @Dao
@@ -203,6 +214,20 @@ interface ProductDao {
     @Upsert suspend fun upsert(product: ProductEntity)
     @Insert suspend fun insertAll(products: List<ProductEntity>)
 
-    @Query("UPDATE products SET isFavorite = :favorite WHERE id = :id")
-    suspend fun setFavorite(id: Long, favorite: Boolean)
+    @Query("UPDATE products SET isFavorite = :favorite, updatedAt = :now WHERE id = :id")
+    suspend fun setFavorite(id: Long, favorite: Boolean, now: Long)
+
+    @Update suspend fun update(product: ProductEntity)
+    @Insert suspend fun insert(product: ProductEntity): Long
+
+    @Query("DELETE FROM products WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface TombstoneDao {
+    @Query("SELECT * FROM tombstones")
+    suspend fun getAll(): List<TombstoneEntity>
+
+    @Upsert suspend fun upsertAll(items: List<TombstoneEntity>)
 }

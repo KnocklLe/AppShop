@@ -41,7 +41,7 @@ class ProductRepository(db: AppDatabase, private val categories: CategoryReposit
                 key = key, name = name.trim(), categoryId = categoryId,
                 lastUnitPriceCents = unitPriceCents?.takeIf { it > 0 },
                 defaultQuantityMilli = quantityMilli ?: 1000,
-                isFavorite = favorite ?: false, usageCount = 1, lastUsedAt = now,
+                isFavorite = favorite ?: false, usageCount = 1, lastUsedAt = now, updatedAt = now,
             )
         } else {
             existing.copy(
@@ -52,16 +52,17 @@ class ProductRepository(db: AppDatabase, private val categories: CategoryReposit
                 isFavorite = favorite ?: existing.isFavorite,
                 usageCount = existing.usageCount + 1,
                 lastUsedAt = now,
+                updatedAt = now,
             )
         }
         dao.upsert(updated)
     }
 
-    suspend fun setFavorite(product: ProductEntity, favorite: Boolean) = dao.setFavorite(product.id, favorite)
+    suspend fun setFavorite(product: ProductEntity, favorite: Boolean) = dao.setFavorite(product.id, favorite, System.currentTimeMillis())
 
     suspend fun setFavoriteByName(name: String, categoryId: Long?, favorite: Boolean, unitPriceCents: Long?) {
         val existing = dao.getByKey(TextNormalizer.key(name))
-        if (existing == null) record(name, categoryId, unitPriceCents, favorite) else dao.setFavorite(existing.id, favorite)
+        if (existing == null) record(name, categoryId, unitPriceCents, favorite) else dao.setFavorite(existing.id, favorite, System.currentTimeMillis())
     }
 
     suspend fun isFavorite(name: String): Boolean = dao.getByKey(TextNormalizer.key(name))?.isFavorite == true
