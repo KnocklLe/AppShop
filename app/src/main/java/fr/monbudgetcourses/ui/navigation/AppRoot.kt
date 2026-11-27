@@ -78,6 +78,7 @@ import fr.monbudgetcourses.ui.settings.NotificationsScreen
 import fr.monbudgetcourses.ui.settings.PrivacyScreen
 import fr.monbudgetcourses.ui.settings.SettingsScreen
 import fr.monbudgetcourses.ui.settings.SyncScreen
+import fr.monbudgetcourses.ui.settings.UpdateScreen
 import fr.monbudgetcourses.sync.SyncStatus
 import fr.monbudgetcourses.ui.stats.StatsScreen
 import fr.monbudgetcourses.ui.wallet.WalletScreen
@@ -136,6 +137,8 @@ fun AppRoot(container: AppContainer, destination: MutableStateFlow<String?>) {
         }
         if (dest != null) destination.value = null
     }
+
+    LaunchedEffect(Unit) { container.updates.checkInBackgroundIfDue() }
 
     // Résultat de la synchronisation, quel que soit l'écran affiché.
     val syncStatus by container.sync.status.collectAsState()
@@ -196,6 +199,7 @@ fun AppRoot(container: AppContainer, destination: MutableStateFlow<String?>) {
                     HomeScreen(
                         onOpenSettings = { nav.navigate(Route.Settings) },
                         onOpenSync = { nav.navigate(Route.Sync) },
+                        onOpenUpdate = { nav.navigate(Route.Update) },
                         onOpenList = { nav.navigate(Route.ListDetail(it)) },
                         onOpenExpense = { nav.navigate(Route.ExpenseDetail(it)) },
                         onOpenHistory = { nav.navigateTab(Route.History) },
@@ -256,6 +260,7 @@ fun AppRoot(container: AppContainer, destination: MutableStateFlow<String?>) {
                         onOpenData = { nav.navigate(Route.DataBackup) },
                         onOpenPrivacy = { nav.navigate(Route.Privacy) },
                         onOpenSync = { nav.navigate(Route.Sync) },
+                        onOpenUpdate = { nav.navigate(Route.Update) },
                     )
                 }
                 composable<Route.Categories> { CategoriesScreen(onBack = { nav.back() }) }
@@ -263,6 +268,7 @@ fun AppRoot(container: AppContainer, destination: MutableStateFlow<String?>) {
                 composable<Route.DataBackup> { DataBackupScreen(onBack = { nav.back() }) }
                 composable<Route.Privacy> { PrivacyScreen(onBack = { nav.back() }) }
                 composable<Route.Sync> { SyncScreen(onBack = { nav.back() }) }
+                composable<Route.Update> { UpdateScreen(onBack = { nav.back() }) }
             }
         }
         if (quickAdd) QuickAddSheet(onDismiss = { quickAdd = false })

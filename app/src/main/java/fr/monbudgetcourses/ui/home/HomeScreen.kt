@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import kotlinx.coroutines.launch
@@ -81,6 +82,7 @@ import fr.monbudgetcourses.ui.theme.LocalStatusColors
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenSync: () -> Unit,
+    onOpenUpdate: () -> Unit,
     onOpenList: (Long) -> Unit,
     onOpenExpense: (Long) -> Unit,
     onOpenHistory: () -> Unit,
@@ -110,6 +112,7 @@ fun HomeScreen(
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, contentDescription = "Paramètres") }
             }
         }
+        item { UpdateBanner(onOpenUpdate) }
         item { BudgetHero(s, onSetBudget = { showBudget = true }, onOpenBudget = onOpenBudget) }
         item {
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -345,5 +348,24 @@ private fun SyncButton(onNotConfigured: () -> Unit) {
             Icons.Rounded.Sync, contentDescription = "Synchroniser",
             modifier = if (running) Modifier.graphicsLayer { rotationZ = angle } else Modifier,
         )
+    }
+}
+
+/** Bannière discrète quand une nouvelle version est publiée. */
+@Composable
+private fun UpdateBanner(onOpen: () -> Unit) {
+    val c = fr.monbudgetcourses.ui.LocalAppContainer.current
+    val state by c.updates.state.collectAsStateWithLifecycle()
+    val release = (state as? fr.monbudgetcourses.update.UpdateState.Available)?.release ?: return
+    Surface(onClick = onOpen, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.SystemUpdate, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Version ${release.version} disponible", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text("Touchez pour mettre à jour l'application", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Text("Mettre à jour", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }

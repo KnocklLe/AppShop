@@ -70,6 +70,7 @@ class SettingsRepository(private val context: Context) {
         val syncLastAt = longPreferencesKey("sync_last_at")
         val syncLastMessage = stringPreferencesKey("sync_last_message")
         val syncLastOk = booleanPreferencesKey("sync_last_ok")
+        val autoUpdate = booleanPreferencesKey("auto_update_check")
         val syncKeys get() = listOf(syncRepo, syncBranch, syncFolder, syncToken, syncLastAt, syncLastMessage, syncLastOk)
     }
 
@@ -172,6 +173,10 @@ class SettingsRepository(private val context: Context) {
     private fun restoreKey(p: MutablePreferences, k: Preferences.Key<*>, v: Any) {
         p[k as Preferences.Key<Any>] = v
     }
+
+    suspend fun autoUpdateCheck(): Boolean = context.dataStore.data.first()[K.autoUpdate] ?: true
+    val autoUpdateFlow: Flow<Boolean> = context.dataStore.data.map { it[K.autoUpdate] ?: true }
+    suspend fun setAutoUpdateCheck(v: Boolean) = context.dataStore.edit { it[K.autoUpdate] = v }
 
     // ----- Marqueurs internes pour n'envoyer chaque notification qu'une seule fois par période.
     suspend fun getMarker(name: String): String? = context.dataStore.data.first()[stringPreferencesKey("marker_$name")]

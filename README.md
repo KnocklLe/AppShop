@@ -13,7 +13,7 @@
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white">
   <img alt="Hors ligne" src="https://img.shields.io/badge/100%25-hors%20ligne-166534">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-59%20r%C3%A9ussis-16A34A">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-67%20r%C3%A9ussis-16A34A">
 </p>
 
 ---
@@ -89,6 +89,12 @@ listes, produits habituels, catégories et budgets. Fusion enregistrement par en
 la plus récente l'emporte, les suppressions sont propagées, une écriture simultanée d'un autre appareil est
 détectée puis refusionnée. Jeton d'accès chiffré par l'Android Keystore ; les dépôts publics sont refusés.
 
+**Mettre à jour** — *Paramètres › Mettre à jour* recherche une nouvelle version dans les
+[Releases](https://github.com/KnocklLe/AppShop/releases) de ce dépôt, la télécharge, vérifie le fichier
+(empreinte SHA-256, nom du paquet, numéro de version) et ouvre l'installateur d'Android. Une bannière apparaît
+sur l'accueil quand une version est disponible (vérification au plus une fois par jour, désactivable).
+Les données sont conservées.
+
 **Paramètres** — budgets, thème clair / sombre / système, catégories (ajout, renommage, couleurs,
 icônes, ordre), export CSV (dépenses ou articles, compatible Excel), rapport PDF, archive ZIP des tickets,
 sauvegarde et restauration complètes, suppression des données, page de confidentialité.
@@ -97,11 +103,22 @@ sauvegarde et restauration complètes, suppression des données, page de confide
 
 ### Depuis un APK
 
-1. Récupérer `MonBudgetCourses-x.y.z.apk` depuis la page
-   [Releases](https://github.com/KnocklLe/AppShop/releases) (si une version y est publiée) ou le compiler
-   (voir ci-dessous).
+1. Télécharger `MonBudgetCourses-x.y.z.apk` depuis la page
+   [Releases](https://github.com/KnocklLe/AppShop/releases) (le fichier `-x86_64` est réservé aux émulateurs).
 2. L'ouvrir sur le téléphone. Android / HyperOS demande d'autoriser l'installation
    d'applications inconnues pour cette source : accepter.
+3. Les versions suivantes s'installent depuis l'application : *Paramètres › Mettre à jour*.
+
+### Publier une nouvelle version
+
+Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`, puis :
+
+```bash
+./gradlew assembleRelease                      # APK téléphones (ARM)
+gh release create v1.2.1 MonBudgetCourses-1.2.1.apk --title "Mon Budget Courses 1.2.1" --notes "…"
+```
+
+Les APK doivent être signés avec la même clé que la version installée, sinon Android refuse la mise à jour.
 
 ### Compiler
 
@@ -143,6 +160,7 @@ app/src/main/java/fr/monbudgetcourses/
 ├── data/           Room (entités, DAO), dépôts, DataStore, sauvegarde et exports CSV/PDF/ZIP
 ├── ocr/            ML Kit Text Recognition, préparation des images (EXIF, recadrage, contraste, dHash)
 ├── notifications/  alertes de budget, WorkManager (rappels, bilans)
+├── update/         recherche, téléchargement vérifié et installation des mises à jour (Releases GitHub)
 ├── sync/           format sync.json, fusion (SyncMerger), moteur, client API GitHub, jeton chiffré
 └── ui/             Compose Material 3 : thème, composants, graphiques Canvas, écrans, navigation typée
 ```
@@ -168,8 +186,10 @@ app/src/main/java/fr/monbudgetcourses/
 
 ## Confidentialité
 
-- Permissions : notifications, et Internet uniquement pour la synchronisation GitHub (rien n'est envoyé
-  tant qu'elle n'est pas configurée et lancée). Aucune permission caméra ou stockage.
+- Permissions : notifications ; Internet pour la synchronisation GitHub (rien n'est envoyé tant qu'elle
+  n'est pas configurée et lancée) et pour la recherche de mises à jour (simple lecture de la page Releases
+  publique, sans aucune donnée personnelle) ; installation de mises à jour (toujours confirmée dans
+  l'installateur d'Android). Aucune permission caméra ou stockage.
 - La reconnaissance de texte s'exécute sur le téléphone ; les photos sont stockées dans l'espace privé de
   l'application, invisible depuis la galerie.
 - Les sauvegardes et exports ne sont créés qu'à la demande, à l'emplacement choisi (stockage,
@@ -177,7 +197,7 @@ app/src/main/java/fr/monbudgetcourses/
 
 ## Tests
 
-59 tests automatisés :
+67 tests automatisés :
 
 - **Calculs** : formats et saisies en euros, arrondis, seuils de budget, budget journalier, répartition par catégorie.
 - **Tickets** : formats Carrefour et Lidl, quantités et prix au kilo, remises, ticket partiellement illisible,
@@ -188,6 +208,8 @@ app/src/main/java/fr/monbudgetcourses/
   client GitHub contre un faux serveur reproduisant l'API (conflits de version, base64, photos, dépôt public refusé),
   deux appareils simulés (envoi, réception, modification, suppression, conflit, écriture simultanée),
   migration d'une base de la version 1.0.0.
+- **Mises à jour** : comparaison de versions, choix de l'APK selon le processeur, téléchargement refusé si
+  incomplet, corrompu ou si ce n'est pas l'application.
 - **Base de données** (Robolectric) : achat rapide puis suppression, liste validée deux fois sans doublon,
   rattachement ticket / achat rapide, suppression de catégorie, sauvegarde puis restauration, export CSV.
 

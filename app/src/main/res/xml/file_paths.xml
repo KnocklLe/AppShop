@@ -4,4 +4,6 @@
     <cache-path name="camera" path="camera/" />
     <!-- Partage d'une photo de ticket choisie explicitement par l'utilisateur. -->
     <cache-path name="shared" path="shared/" />
+    <!-- Mise à jour téléchargée, transmise à l'installateur d'Android. -->
+    <cache-path name="updates" path="updates/" />
 </paths>

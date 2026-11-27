@@ -16,6 +16,7 @@ import fr.monbudgetcourses.notifications.NotificationScheduler
 import fr.monbudgetcourses.notifications.Notifier
 import fr.monbudgetcourses.ocr.ReceiptRecognizer
 import fr.monbudgetcourses.sync.SyncManager
+import fr.monbudgetcourses.update.UpdateManager
 import fr.monbudgetcourses.ui.scanner.ScanSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ class AppContainer(context: Context, val db: AppDatabase = AppDatabase.build(con
     val exports = ExportManager(context, db, images, settings)
     val recognizer = ReceiptRecognizer()
     val scanSession = ScanSession()
+    val updates = UpdateManager(context, settings, appScope)
     val sync = SyncManager(db, images, settings, appScope) { alerts.check() }
 
     /** Suppression de toutes les données (dépenses, listes, tickets, photos, réglages). */

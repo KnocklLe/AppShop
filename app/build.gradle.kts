@@ -20,8 +20,11 @@ android {
         applicationId = "fr.monbudgetcourses"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        // -PtestOldVersion : build marqué plus ancien, pour tester le bouton « Mettre à jour ».
+        versionCode = if (project.hasProperty("testOldVersion")) 2 else 3
+        versionName = if (project.hasProperty("testOldVersion")) "1.1.9" else "1.2.0"
+        // Dépôt public dont les Releases fournissent les mises à jour.
+        buildConfigField("String", "UPDATE_REPO", "\"KnocklLe/AppShop\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -22,4 +22,5 @@ object Route {
     @Serializable data object DataBackup
     @Serializable data object Privacy
     @Serializable data object Sync
+    @Serializable data object Update
 }

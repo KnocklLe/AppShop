@@ -14,6 +14,8 @@
       documents système / l'appareil photo système, et la galerie par le sélecteur de photos Android.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Bouton « Mettre à jour » : ouvre l'installateur d'Android sur la nouvelle version téléchargée. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />

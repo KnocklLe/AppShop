@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -62,6 +63,7 @@ fun SettingsScreen(
     onOpenData: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenSync: () -> Unit,
+    onOpenUpdate: () -> Unit,
 ) {
     val c = LocalAppContainer.current
     val messenger = LocalMessenger.current
@@ -124,7 +126,7 @@ fun SettingsScreen(
             }
             item {
                 AppCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                    SettingRow(Icons.Rounded.Info, "Mon Budget Courses", "Version ${BuildConfig.VERSION_NAME} · fonctionne hors connexion", null)
+                    SettingRow(Icons.Rounded.SystemUpdate, "Mettre à jour", "Version ${BuildConfig.VERSION_NAME} installée · rechercher une nouvelle version", onOpenUpdate)
                 }
             }
         }
