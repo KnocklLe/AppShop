@@ -39,6 +39,17 @@ class UpdateException(message: String, cause: Throwable? = null) : Exception(mes
 object ReleaseParser {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Texte lisible à partir des notes Markdown de GitHub (titres, gras, code, puces). */
+    fun plainNotes(markdown: String): String = markdown.replace("\r", "").lines()
+        .joinToString("\n") { line ->
+            line.trimEnd()
+                .replace(Regex("""^#{1,6}\s*"""), "")
+                .replace(Regex("""^\s*[-*]\s+"""), "• ")
+                .replace("**", "").replace("__", "").replace("`", "")
+        }
+        .replace(Regex("\n{3,}"), "\n\n")
+        .trim()
+
     /** "v1.10.0" > "1.9.3" ; les suffixes non numériques sont ignorés. */
     fun isNewer(remote: String, current: String): Boolean {
         fun parts(v: String) = v.trim().removePrefix("v").removePrefix("V").split('.', '-', '+')
@@ -72,7 +83,7 @@ object ReleaseParser {
         val digest = chosen["digest"]?.jsonPrimitive?.contentOrNull
         return AppRelease(
             version = tag.removePrefix("v").removePrefix("V"),
-            notes = obj["body"]?.jsonPrimitive?.contentOrNull.orEmpty().trim(),
+            notes = plainNotes(obj["body"]?.jsonPrimitive?.contentOrNull.orEmpty()),
             apkName = name(chosen),
             apkUrl = chosen["browser_download_url"]!!.jsonPrimitive.content,
             sizeBytes = chosen["size"]?.jsonPrimitive?.longOrNull ?: -1,

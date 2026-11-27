@@ -42,7 +42,11 @@ class ReleaseParserTest {
         assertEquals("1.3.0", r.version)
         assertEquals("https://e/arm.apk", r.apkUrl)
         assertEquals("abcd", r.sha256)
-        assertEquals("- Nouveau", r.notes)
+        assertEquals("• Nouveau", r.notes)
+    }
+
+    @Test fun `notes markdown rendues lisibles`() {
+        assertEquals("Nouveautés\n\n• Sync : ok", ReleaseParser.plainNotes("## Nouveautés\r\n\n- **Sync** : `ok`"))
     }
 
     @Test fun `appareil x86_64 recoit l APK dedie`() {

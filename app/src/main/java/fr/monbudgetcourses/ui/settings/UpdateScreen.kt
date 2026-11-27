@@ -202,8 +202,7 @@ private fun ReleaseCard(release: AppRelease, actions: @Composable () -> Unit) {
         }
         if (release.notes.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
-            Text("Nouveautés", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(release.notes.replace("**", "").replace("\r", ""), style = MaterialTheme.typography.bodyMedium)
+            Text(release.notes, style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(Modifier.height(14.dp))
         actions()

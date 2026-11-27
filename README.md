@@ -13,7 +13,7 @@
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white">
   <img alt="Hors ligne" src="https://img.shields.io/badge/100%25-hors%20ligne-166534">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-67%20r%C3%A9ussis-16A34A">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-68%20r%C3%A9ussis-16A34A">
 </p>
 
 ---
@@ -197,7 +197,7 @@ app/src/main/java/fr/monbudgetcourses/
 
 ## Tests
 
-67 tests automatisés :
+68 tests automatisés :
 
 - **Calculs** : formats et saisies en euros, arrondis, seuils de budget, budget journalier, répartition par catégorie.
 - **Tickets** : formats Carrefour et Lidl, quantités et prix au kilo, remises, ticket partiellement illisible,
